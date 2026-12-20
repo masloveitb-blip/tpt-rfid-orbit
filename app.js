@@ -10,8 +10,8 @@
   const SIMPAN = 'orbit-flipbook-halaman';
   const GRUP = [
     ['Peminjam', 'Untuk peminjam', 'Mahasiswa, dosen, dan tendik: cara meminjam dan mengembalikan alat.'],
-    ['Admin', 'Untuk admin', 'Pengelolaan Orbit dari station, PC, dan HP.'],
-    ['Teknisi', 'Untuk teknisi', 'Pemasangan kabel Jetson Nano dan perakitan rak.'],
+    ['Admin', 'Untuk admin', 'Admin lab: mengelola alat, peminjam, dan keamanan Orbit.'],
+    ['Teknisi', 'Untuk teknisi', 'Spesifikasi perangkat, pemasangan kabel Jetson Nano, dan perakitan rak.'],
   ];
 
   // ---------- penyimpanan kecil (boleh gagal) ----------
@@ -39,14 +39,14 @@
     bisu: 'M4 10v4h4l5 4V6L8 10zM17 9l5 6M22 9l-5 6',
     dua: 'M3 5h8v14H3zM13 5h8v14h-8z', satu: 'M7 4h10v16H7z',
     bagi: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
-    unduh: 'M12 4v11M7 10l5 5 5-5M5 20h14', penuh: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+    unduh: 'M12 4v11M7 10l5 5 5-5M5 20h14', lain: 'M5 12h.01M12 12h.01M19 12h.01', penuh: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   };
   const ikon = (name) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICON[name]); s.append(p); return s; };
 
   // ---------- Rak buku ----------
   function gambarRak() {
     const simpan = baca();
-    const lemari = $('lemari');
+    const lemari = $('rak-grup');
     lemari.textContent = '';
     GRUP.forEach(([who, judul, ket]) => {
       const papan = el('div', { class: 'papan' });
@@ -66,7 +66,8 @@
 
   // ---------- Pembaca ----------
   let book = null, pf = null, pages = [], spreadMode = 'auto', spread = false, cur = 0;
-  let autoTimer = null, sound = true, zoomLv = 1, laciMode = null;
+  let autoTimer = null, sound = true, laciMode = null;
+  const SENTUH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 
   function bacaHash() {
     const h = decodeURIComponent(location.hash.slice(1));
@@ -155,7 +156,8 @@
       width: 650, height: Math.round(650 / RATIO), size: 'stretch', minWidth: Math.min(minW, W), maxWidth: 2000,
       minHeight: 200, maxHeight: 2800, showCover: true, usePortrait: true, autoSize: true,
       mobileScrollSupport: false, maxShadowOpacity: 0.5, flippingTime: 750, drawShadow: true,
-      showPageCorners: true, startPage: cur, clickEventForward: true, swipeDistance: 30,
+      showPageCorners: !SENTUH, startPage: cur, clickEventForward: true, swipeDistance: 30,
+      disableFlipByClick: SENTUH,
     });
     pf.loadFromHTML(pages);
     pf.on('flip', (e) => { cur = e.data; segarkan(); });
@@ -163,6 +165,7 @@
     pf.on('changeOrientation', segarkan);
     cur = pf.getCurrentPageIndex();
     segarkan();
+    petunjuk();
     const first = pages[cur] && pages[cur].querySelector('img');
     const done = () => { $('muat').hidden = true; };
     if (first) { first.addEventListener('load', done, { once: true }); first.addEventListener('error', done, { once: true }); setTimeout(done, 4000); } else done();
@@ -181,7 +184,7 @@
     const lo = Math.min(...vis) - 3, hi = Math.max(...vis) + 4;
     pages.forEach((hal, i) => {
       const img = hal.firstChild;
-      if (i >= lo && i <= hi && !img.getAttribute('src')) img.src = 'halaman/' + book.id + '/p' + String(i + 1).padStart(3, '0') + '.webp';
+      if (i >= lo && i <= hi && !img.getAttribute('src')) img.src = urlHal(i);
     });
   }
 
@@ -198,7 +201,7 @@
     setHash(book.id + '-' + vis[0]);
     tulis(book.id, vis[0]);
     if (laciMode === 'toc' || laciMode === 'thumbs') tandaiLaci();
-    if (zoomLv > 1) isiZoom();
+    if (Z.buka) bukaZoom(1);
     if (autoTimer && Math.max(...vis) >= book.pages) stopAuto();
   }
 
@@ -231,15 +234,25 @@
 
   // ---------- Bilah alat ----------
   function tombol(id, icon, label, fn, extra) {
-    const b = el('button', Object.assign({ type: 'button', class: 'tb', id, title: label, 'aria-label': label, on: { click: fn } }, extra || {}), ikon(icon));
+    const b = el('button', Object.assign({ type: 'button', class: 'tb', id, title: label, 'aria-label': label, on: { click: fn } }, extra || {}),
+      ikon(icon), el('span', { class: 'tb__label', text: label }));
     return b;
   }
+  // Tombol utama selalu tampil; tombol tambahan masuk menu "Lainnya" di layar sempit (HP).
   function gambarAlat() {
     const a = $('alat');
     a.textContent = '';
-    a.append(
+    const ekstra = el('div', { class: 'alat__ekstra', id: 'alat-ekstra' },
+      tombol('t-thumbs', 'thumbs', 'Thumbnail', () => { tutupLain(); bukaLaci('thumbs'); }, { 'aria-pressed': 'false' }),
+      tombol('t-auto', 'auto', 'Putar otomatis', () => { tutupLain(); togAuto(); }, { 'aria-pressed': 'false' }),
+      tombol('t-suara', sound ? 'suara' : 'bisu', 'Suara balik halaman', togSuara, { 'aria-pressed': String(sound) }),
+      tombol('t-mode', spreadMode === 'satu' ? 'dua' : 'satu', spreadMode === 'satu' ? 'Tampilan dua halaman' : 'Tampilan satu halaman', togMode),
+      tombol('t-bagi', 'bagi', 'Bagikan', () => { tutupLain(); bagikan(); }),
+      CFG.pdf ? el('a', { class: 'tb', href: 'pdf/' + encodeURIComponent(book.pdf), download: book.pdf, title: 'Unduh PDF', 'aria-label': 'Unduh PDF' },
+        ikon('unduh'), el('span', { class: 'tb__label', text: 'Unduh PDF' })) : null,
+      tombol('t-penuh', 'penuh', 'Layar penuh', () => { tutupLain(); layarPenuh(); }));
+    const isi = [
       tombol('t-toc', 'toc', 'Daftar isi', () => bukaLaci('toc'), { 'aria-pressed': 'false' }),
-      tombol('t-thumbs', 'thumbs', 'Thumbnail', () => bukaLaci('thumbs'), { 'aria-pressed': 'false' }),
       tombol('t-cari', 'cari', 'Cari', () => bukaLaci('cari'), { 'aria-pressed': 'false' }),
       el('span', { class: 'sep' }),
       tombol('t-awal', 'awal', 'Halaman pertama', () => ke(1)),
@@ -254,16 +267,21 @@
       el('input', { id: 'sl-hal', class: 'geser-hal', type: 'range', min: 1, max: book.pages, value: 1, 'aria-label': 'Geser ke halaman',
         on: { change: (e) => ke(+e.target.value) } }),
       el('span', { class: 'sep' }),
-      tombol('t-zout', 'zout', 'Perkecil', () => setZoom(zoomLv - 0.5)),
-      tombol('t-zin', 'zin', 'Perbesar', () => setZoom(zoomLv + 0.5)),
-      tombol('t-auto', 'auto', 'Putar otomatis', togAuto, { 'aria-pressed': 'false' }),
-      tombol('t-suara', sound ? 'suara' : 'bisu', 'Suara balik halaman', togSuara, { 'aria-pressed': String(sound) }),
-      tombol('t-mode', spreadMode === 'satu' ? 'dua' : 'satu', spreadMode === 'satu' ? 'Tampilan dua halaman' : 'Tampilan satu halaman', togMode),
+      tombol('t-zout', 'zout', 'Perkecil', () => setZoom(-0.5)),
+      tombol('t-zin', 'zin', 'Perbesar', () => setZoom(0.5)),
       el('span', { class: 'sep' }),
-      tombol('t-bagi', 'bagi', 'Bagikan', bagikan),
-      CFG.pdf ? el('a', { class: 'tb', href: 'pdf/' + encodeURIComponent(book.pdf), download: book.pdf, title: 'Unduh PDF', 'aria-label': 'Unduh PDF' }, ikon('unduh')) : null,
-      tombol('t-penuh', 'penuh', 'Layar penuh', layarPenuh),
-    );
+      ekstra,
+      tombol('t-lain', 'lain', 'Lainnya', togLain, { 'aria-expanded': 'false', 'aria-controls': 'alat-ekstra' }),
+    ];
+    a.append(...isi.filter(Boolean));
+  }
+  function togLain() {
+    const x = $('alat-ekstra'), buka = !x.classList.contains('buka');
+    x.classList.toggle('buka', buka); $('t-lain').setAttribute('aria-expanded', String(buka));
+  }
+  function tutupLain() {
+    const x = $('alat-ekstra'); if (x) x.classList.remove('buka');
+    const b = $('t-lain'); if (b) b.setAttribute('aria-expanded', 'false');
   }
   function ganti(id, icon) { const b = $(id); if (b) b.replaceChild(ikon(icon), b.firstChild); }
 
@@ -293,26 +311,106 @@
     } catch (e) { /* layar penuh ditolak */ }
   }
 
-  // ---------- Zoom ----------
-  function setZoom(z) {
-    zoomLv = Math.max(1, Math.min(3, z));
-    if (zoomLv === 1) { tutupZoom(); return; }
-    $('zoom').hidden = false; stopAuto(); isiZoom();
+  // ---------- Zoom: geser, cubit (dua jari), roda tetikus, ketuk dua kali ----------
+  const Z = { s: 1, tx: 0, ty: 0, w0: 0, h0: 0, buka: false };
+  const urlHal = (i) => 'halaman/' + book.id + '/p' + String(i + 1).padStart(3, '0') + '.webp';
+  function zTerap() { $('zoom-isi').style.transform = `translate(${Z.tx}px,${Z.ty}px) scale(${Z.s})`; }
+  function zBatas() {
+    const z = $('zoom'), cw = z.clientWidth, ch = z.clientHeight, w = Z.w0 * Z.s, h = Z.h0 * Z.s;
+    Z.tx = w <= cw ? (cw - w) / 2 : Math.min(0, Math.max(cw - w, Z.tx));
+    Z.ty = h <= ch ? (ch - h) / 2 : Math.min(0, Math.max(ch - h, Z.ty));
   }
-  function isiZoom() {
-    const box = $('zoom-isi'), zm = $('zoom');
-    const vis = terlihat();
-    const h = Math.round((zm.clientHeight - 48) * zoomLv);
-    box.textContent = '';
-    vis.forEach((i) => box.append(el('img', { src: 'halaman/' + book.id + '/p' + String(i + 1).padStart(3, '0') + '.webp', alt: 'Halaman ' + (i + 1), style: `height:${h}px;width:${Math.round(h * RATIO)}px`, draggable: 'false' })));
+  function zSkala(ns, px, py) {
+    ns = Math.max(1, Math.min(4, ns));
+    Z.tx = px - (px - Z.tx) * ns / Z.s; Z.ty = py - (py - Z.ty) * ns / Z.s; Z.s = ns;
+    zBatas(); zTerap();
   }
-  function tutupZoom() { zoomLv = 1; const z = $('zoom'); if (z) { z.hidden = true; $('zoom-isi').textContent = ''; } }
+  // s: skala awal; fx, fy: titik fokus (0..1) pada halaman yang sedang terlihat
+  function bukaZoom(s, fx, fy) {
+    if (!book) return;
+    stopAuto(); tutupLain();
+    const z = $('zoom'); z.hidden = false; Z.buka = true;
+    const vis = terlihat(), cw = z.clientWidth, ch = z.clientHeight, pad = 12;
+    Z.h0 = Math.min(ch - 2 * pad, (cw - 2 * pad) / (vis.length * RATIO));
+    Z.w0 = Z.h0 * RATIO * vis.length;
+    const isi = $('zoom-isi'); isi.textContent = '';
+    Object.assign(isi.style, { width: Z.w0 + 'px', height: Z.h0 + 'px' });
+    vis.forEach((i) => isi.append(el('img', { src: urlHal(i), alt: 'Halaman ' + (i + 1), draggable: 'false',
+      style: `width:${Z.h0 * RATIO}px;height:${Z.h0}px` })));
+    Z.s = 1; Z.tx = (cw - Z.w0) / 2; Z.ty = (ch - Z.h0) / 2; zTerap();
+    if (s > 1) zSkala(s, Z.tx + (fx == null ? 0.5 : fx) * Z.w0, Z.ty + (fy == null ? 0.5 : fy) * Z.h0);
+  }
+  function setZoom(d) {
+    if (!Z.buka) { if (d > 0) bukaZoom(2); return; }
+    if (d < 0 && Z.s <= 1.01) { tutupZoom(); return; }
+    const z = $('zoom'); zSkala(Z.s + d, z.clientWidth / 2, z.clientHeight / 2);
+  }
+  function tutupZoom() { Z.buka = false; const z = $('zoom'); if (z) { z.hidden = true; $('zoom-isi').textContent = ''; } }
   {
-    const z = $('zoom'); let drag = null;
-    z.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, l: z.scrollLeft, t: z.scrollTop }; z.classList.add('geser'); z.setPointerCapture(e.pointerId); });
-    z.addEventListener('pointermove', (e) => { if (!drag) return; z.scrollLeft = drag.l - (e.clientX - drag.x); z.scrollTop = drag.t - (e.clientY - drag.y); });
-    const up = () => { drag = null; z.classList.remove('geser'); };
-    z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
+    const z = $('zoom'), pts = new Map();
+    let pinch = null, gerak = 0, tap = { t: 0, x: 0, y: 0 };
+    const pos = (e) => { const r = z.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const dua = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; };
+    z.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      try { z.setPointerCapture(e.pointerId); } catch (x) { /* abaikan */ }
+      pts.set(e.pointerId, pos(e)); gerak = 0;
+      if (pts.size === 2) { const g = dua(); pinch = { d: g.d || 1, s: Z.s, m: g.m }; }
+      z.classList.add('geser');
+    });
+    z.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return;
+      const lama = pts.get(e.pointerId), p = pos(e); pts.set(e.pointerId, p);
+      if (pts.size >= 2 && pinch) {
+        const g = dua();
+        Z.tx += g.m[0] - pinch.m[0]; Z.ty += g.m[1] - pinch.m[1]; pinch.m = g.m;
+        zSkala(pinch.s * g.d / pinch.d, g.m[0], g.m[1]); gerak += 10;
+      } else if (pts.size === 1) {
+        Z.tx += p[0] - lama[0]; Z.ty += p[1] - lama[1];
+        gerak += Math.abs(p[0] - lama[0]) + Math.abs(p[1] - lama[1]);
+        zBatas(); zTerap();
+      }
+    });
+    const lepas = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      const p = pts.get(e.pointerId); pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = null;
+      if (pts.size) return;
+      z.classList.remove('geser');
+      if (e.type !== 'pointerup' || gerak > 8) return;
+      const now = Date.now();
+      if (now - tap.t < 320 && Math.hypot(p[0] - tap.x, p[1] - tap.y) < 30) { zSkala(Z.s > 1.3 ? 1 : 2.5, p[0], p[1]); tap.t = 0; }
+      else tap = { t: now, x: p[0], y: p[1] };
+    };
+    z.addEventListener('pointerup', lepas); z.addEventListener('pointercancel', lepas);
+    z.addEventListener('wheel', (e) => { e.preventDefault(); const p = pos(e); zSkala(Z.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), p[0], p[1]); }, { passive: false });
+  }
+  // Ketuk dua kali pada halaman (layar sentuh) membuka zoom di titik itu.
+  {
+    const w = $('buku-wrap');
+    let t0 = 0, x0 = 0, y0 = 0, dx = 0, dy = 0;
+    w.addEventListener('pointerdown', (e) => { dx = e.clientX; dy = e.clientY; });
+    w.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'touch' || !book || Math.hypot(e.clientX - dx, e.clientY - dy) > 12) return;
+      const now = Date.now();
+      if (now - t0 < 320 && Math.hypot(e.clientX - x0, e.clientY - y0) < 30) {
+        t0 = 0;
+        const r = w.getBoundingClientRect();
+        bukaZoom(2.5, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      } else { t0 = now; x0 = e.clientX; y0 = e.clientY; }
+    });
+  }
+
+  // ---------- Petunjuk singkat saat buku pertama dibuka ----------
+  let petunjukSudah = false;
+  function petunjuk() {
+    if (petunjukSudah) return;
+    petunjukSudah = true;
+    const p = $('petunjuk');
+    p.textContent = SENTUH ? 'Geser untuk membalik · Ketuk dua kali untuk zoom'
+      : 'Klik atau seret sudut halaman untuk membalik · Tombol kaca pembesar untuk zoom';
+    p.hidden = false;
+    setTimeout(() => { p.hidden = true; }, 4200);
   }
 
   // ---------- Laci: daftar isi, thumbnail, cari ----------
@@ -419,6 +517,9 @@
   $('b-next').addEventListener('click', () => pf && pf.flipNext());
   $('b-laci-tutup').addEventListener('click', tutupLaci);
   $('b-zoom-tutup').addEventListener('click', tutupZoom);
+  $('z-besar').addEventListener('click', () => setZoom(0.5));
+  $('z-kecil').addEventListener('click', () => setZoom(-0.5));
+  document.addEventListener('click', (e) => { if (!e.target.closest('#alat-ekstra, #t-lain')) tutupLain(); });
   $('b-zoom-tutup').addEventListener('pointerdown', (e) => e.stopPropagation());
   addEventListener('hashchange', route);
   addEventListener('keydown', (e) => {
@@ -429,9 +530,9 @@
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); pf && pf.flipPrev(); }
     else if (e.key === 'Home') ke(1);
     else if (e.key === 'End') ke(book.pages);
-    else if (e.key === '+' || e.key === '=') setZoom(zoomLv + 0.5);
-    else if (e.key === '-') setZoom(zoomLv - 0.5);
-    else if (e.key === 'Escape') { if (zoomLv > 1) tutupZoom(); else if (laciMode) tutupLaci(); }
+    else if (e.key === '+' || e.key === '=') setZoom(0.5);
+    else if (e.key === '-') setZoom(-0.5);
+    else if (e.key === 'Escape') { if (Z.buka) tutupZoom(); else if (laciMode) tutupLaci(); else tutupLain(); }
   });
   let rz = null;
   addEventListener('resize', () => {
@@ -440,7 +541,7 @@
       if (!book || !pf) return;
       if (hitungSpread() !== spread) bangun();
       else { aturWrap(); try { pf.update(); } catch (e) { bangun(); } }
-      if (zoomLv > 1) isiZoom();
+      if (Z.buka) bukaZoom(1);
     }, 200);
   });
 

@@ -25,17 +25,19 @@
     </div>
   </header>
 
-  <main class="lemari" id="lemari" aria-label="Rak buku panduan"></main>
-
-  <section class="cara" aria-label="Cara memakai flipbook">
-    <h2>Cara membaca</h2>
-    <ul>
-      <li><b>Balik halaman</b> klik atau geser sudut halaman, atau tekan panah kiri dan kanan.</li>
-      <li><b>Cari</b> kata apa saja, misalnya <i>QR login</i> atau <i>passkey</i>.</li>
-      <li><b>Daftar isi dan thumbnail</b> untuk melompat ke bab atau halaman.</li>
-      <li><b>Zoom</b> untuk membaca tangkapan layar dengan detail.</li>
-    </ul>
-  </section>
+  <main class="lemari" id="lemari" aria-label="Rak buku panduan">
+    <div class="rak-grup" id="rak-grup"></div>
+    <section class="rakrow cara" aria-label="Cara memakai flipbook">
+      <h2>Cara membaca</h2>
+      <p>Berlaku di PC maupun HP.</p>
+      <ul>
+        <li><b>Balik halaman</b> geser halaman ke kiri atau kanan, klik sudutnya, atau tekan tombol panah.</li>
+        <li><b>Zoom</b> ketuk dua kali atau cubit halaman, atau pakai tombol kaca pembesar.</li>
+        <li><b>Daftar isi</b> untuk melompat ke bab; thumbnail ada di menu Lainnya.</li>
+        <li><b>Cari</b> kata apa saja, misalnya <i>QR login</i> atau <i>passkey</i>.</li>
+      </ul>
+    </section>
+  </main>
 
   <footer class="kaki">
     <span>Orbit · Open-rack RFID-based Borrowing and Inventory Tracking</span>
@@ -61,9 +63,18 @@
     <button type="button" class="panah panah--kanan" id="b-next" aria-label="Halaman berikutnya">
       <svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
     <div class="zoom" id="zoom" hidden>
-      <button type="button" class="tb zoom__tutup" id="b-zoom-tutup" aria-label="Tutup zoom" title="Tutup zoom">
-        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <div class="zoom__isi" id="zoom-isi"></div></div>
+      <div class="zoom__isi" id="zoom-isi"></div>
+      <div class="zoom__kendali">
+        <button type="button" class="tb" id="z-kecil" aria-label="Perkecil" title="Perkecil">
+          <svg viewBox="0 0 24 24"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.6-4.6M7.5 10.5h6"/></svg></button>
+        <button type="button" class="tb" id="z-besar" aria-label="Perbesar" title="Perbesar">
+          <svg viewBox="0 0 24 24"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.6-4.6M10.5 7.5v6M7.5 10.5h6"/></svg></button>
+        <button type="button" class="tb" id="b-zoom-tutup" aria-label="Tutup zoom" title="Tutup zoom">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <p class="zoom__info">Cubit atau ketuk dua kali · geser untuk melihat bagian lain</p>
+    </div>
+    <p class="petunjuk" id="petunjuk" role="status" hidden></p>
     <div class="muat" id="muat" hidden><span></span>Memuat halaman…</div>
   </main>
 
