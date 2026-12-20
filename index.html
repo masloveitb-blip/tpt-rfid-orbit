@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Orbit</title>
+<meta name="claude:search" content="Flipbook interaktif berisi lima panduan Orbit, sistem peminjaman alat berbasis RFID: User Guide versi PC dan HP, Technical Guide versi PC dan HP, serta Installation Guide. Buku dipilih dari rak, lalu dibaca dengan efek membalik halaman, daftar isi, thumbnail, pencarian teks, zoom, putar otomatis, dan bagikan lewat QR. Tampilan berwarna teal, krem, dan kuning seperti majalah digital FlipHTML5.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+
+<!-- ================= Rak buku ================= -->
+<div id="rak" class="rak">
+  <header class="hero">
+    <div class="hero__isi">
+      <img class="hero__logo" src="aset/orbit-light.svg" alt="Orbit" width="246" height="73">
+      <h1>Panduan Orbit</h1>
+      <p class="hero__sub">Lima panduan sistem peminjaman alat berbasis RFID di Lab Fabrikasi
+        Teknik Fisika ITB. Pilih buku dari rak, lalu balik halamannya seperti membaca buku
+        sungguhan.</p>
+      <p class="hero__meta">Edisi flipbook · Desember 2026 · Kelompok 4 TF4001</p>
+    </div>
+  </header>
+
+  <main class="lemari" id="lemari" aria-label="Rak buku panduan"></main>
+
+  <section class="cara" aria-label="Cara memakai flipbook">
+    <h2>Cara membaca</h2>
+    <ul>
+      <li><b>Balik halaman</b> klik atau geser sudut halaman, atau tekan panah kiri dan kanan.</li>
+      <li><b>Cari</b> kata apa saja, misalnya <i>QR login</i> atau <i>passkey</i>.</li>
+      <li><b>Daftar isi dan thumbnail</b> untuk melompat ke bab atau halaman.</li>
+      <li><b>Zoom</b> untuk membaca tangkapan layar dengan detail.</li>
+    </ul>
+  </section>
+
+  <footer class="kaki">
+    <span>Orbit · Open-rack RFID-based Borrowing and Inventory Tracking</span>
+    <span>Ahmad Farhan · Christopher Justin Kurniawan · Marvin Gideon Purba · Mikhael Arron Sean</span>
+    <a href="https://tpt-rfid-demo.vercel.app/station">Coba demo station</a>
+  </footer>
+</div>
+
+<!-- ================= Pembaca ================= -->
+<div id="baca" class="baca" hidden>
+  <header class="atas">
+    <button type="button" class="tb tb--teks" id="b-rak" aria-label="Kembali ke rak buku">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Rak</span></button>
+    <img class="atas__logo" src="aset/orbit-light.svg" alt="Orbit" width="100" height="30">
+    <div class="atas__judul"><b id="j-judul"></b><span id="j-sub"></span></div>
+    <span class="atas__hal num" id="j-hal"></span>
+  </header>
+
+  <main class="panggung" id="panggung">
+    <div class="buku-wrap" id="buku-wrap"></div>
+    <button type="button" class="panah panah--kiri" id="b-prev" aria-label="Halaman sebelumnya">
+      <svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+    <button type="button" class="panah panah--kanan" id="b-next" aria-label="Halaman berikutnya">
+      <svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
+    <div class="zoom" id="zoom" hidden>
+      <button type="button" class="tb zoom__tutup" id="b-zoom-tutup" aria-label="Tutup zoom" title="Tutup zoom">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="zoom__isi" id="zoom-isi"></div></div>
+    <div class="muat" id="muat" hidden><span></span>Memuat halaman…</div>
+  </main>
+
+  <aside class="laci" id="laci" hidden aria-labelledby="laci-judul">
+    <div class="laci__kepala">
+      <h2 id="laci-judul"></h2>
+      <button type="button" class="tb" id="b-laci-tutup" aria-label="Tutup panel">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="laci__isi" id="laci-isi"></div>
+  </aside>
+
+  <nav class="alat" id="alat" aria-label="Alat flipbook"></nav>
+</div>
+
+<dialog class="dlg" id="dlg-bagikan" aria-labelledby="bg-judul">
+  <form method="dialog">
+    <div class="dlg__kepala"><h2 id="bg-judul">Bagikan halaman ini</h2>
+      <button class="tb tb--gelap" value="tutup" aria-label="Tutup">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="bg">
+      <div class="bg__qr" id="bg-qr"></div>
+      <div class="bg__kanan">
+        <p>Pindai QR dengan kamera HP untuk membuka halaman yang sama.</p>
+        <label class="bg__label" for="bg-tautan">Tautan</label>
+        <input class="bg__tautan" id="bg-tautan" readonly>
+        <div class="bg__aksi">
+          <button type="button" class="btn" id="bg-salin">Salin tautan</button>
+          <a class="btn btn--garis" id="bg-wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+        <p class="bg__info" id="bg-info" role="status"></p>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<!-- Pustaka dari CDN; bila offline, salinan di lib/ dipakai. -->
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>window.St || document.write('<script src="lib/page-flip.browser.js"><\/script>'); window.qrcode || document.write('<script src="lib/qrcode.js"><\/script>');</script>
+<script src="app.js"></script>
+</body>
+</html>
