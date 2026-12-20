@@ -1,7 +1,7 @@
 # Panduan Orbit (flipbook)
 
 Flipbook interaktif berisi lima panduan **Orbit**, sistem peminjaman alat berbasis RFID di
-Lab Fabrikasi Teknik Fisika ITB (TF4001 Tugas Perancangan Terintegrasi II, Kelompok 4):
+Lab Fabrikasi Teknik Fisika ITB (TF4001 Tugas Perancangan Terintegrasi II, Kelompok 102):
 
 - User Guide (Versi PC) dan User Guide (Versi HP), untuk peminjam
 - Technical Guide (Versi PC) dan Technical Guide (Versi HP), untuk admin
